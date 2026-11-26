@@ -1,5 +1,25 @@
 # Gerador de imagens para anúncios (Genspark)
 
+**Online:** https://newtech-system.github.io/gerador-anuncios/
+(modo copiar e colar + editor de vídeo; o modo automático só funciona rodando no computador)
+
+## Editor de vídeo
+
+Na página **Editor de vídeo**: muda a proporção (1:1, 9:16, 4:5, 16:9) cortando, com faixas ou
+com fundo desfocado; reduz tamanho (1080/720/480/360) e qualidade; corta trecho; remove áudio.
+Roda no navegador com ffmpeg.wasm: o vídeo não sai do computador. Na primeira vez baixa o
+editor (~32 MB, do CDN jsDelivr; rodando local, vem de `node_modules`).
+
+## Publicar a versão online
+
+```powershell
+npm run publicar   # monta _site/ e envia para o ramo gh-pages (GitHub Pages)
+```
+
+Rode depois de mudar `public/`, `prompts-base.json` ou `tipos/` (e de dar `git push` no main).
+Na versão online, tipos cadastrados ficam só no navegador de quem cadastrou; use Exportar/Importar
+para passar adiante, ou coloque o arquivo em `tipos/` e publique de novo para valer para todos.
+
 Escolha o tipo de item, envie 1 a 3 fotos do produto e o app gera **5 imagens** de anúncio
 pelo Genspark, usando a CLI oficial (`@genspark/cli`, comando `gsk img`) com as fotos como referência.
 
