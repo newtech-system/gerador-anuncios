@@ -1,0 +1,34 @@
+[
+  {
+    "id": "babuche",
+    "nome": "Babuche",
+    "tipo": "babuche infantil (calçado tipo clog, de frente fechada)",
+    "destaques": "o material, a textura da superfície e as aplicações",
+    "cena_uso": "uma criança brincando em casa, sobre um piso de madeira clara, em ambiente aconchegante",
+    "beneficios_padrao": "Super leve; Fácil de lavar; Antiderrapante; Confortável o dia todo"
+  },
+  {
+    "id": "calce-facil",
+    "nome": "Calce fácil",
+    "tipo": "calçado infantil calce fácil, que a criança coloca sozinha",
+    "destaques": "o sistema de calce fácil (abertura, elástico ou velcro) e o acabamento interno",
+    "cena_uso": "uma criança sentada em um banco de madeira, colocando o calçado sozinha com uma das mãos",
+    "beneficios_padrao": "A criança calça sozinha; Ajuste confortável; Solado antiderrapante; Leve"
+  },
+  {
+    "id": "sandalia-bebe",
+    "nome": "Sandália de bebê",
+    "tipo": "sandália de bebê para os primeiros passos",
+    "destaques": "as tiras, o fecho e o acabamento macio das bordas",
+    "cena_uso": "um bebê sentado sobre um tapete macio de algodão, em um quarto claro e aconchegante",
+    "beneficios_padrao": "Fecho ajustável; Solado flexível; Material macio; Não machuca o pezinho"
+  },
+  {
+    "id": "tenis-infantil",
+    "nome": "Tênis infantil",
+    "tipo": "tênis infantil fechado",
+    "destaques": "o sistema de fechamento (cadarço ou velcro), as costuras e o acabamento interno acolchoado",
+    "cena_uso": "uma criança caminhando sobre a grama de um parque ensolarado",
+    "beneficios_padrao": "Leve e confortável; Solado antiderrapante; Fácil de calçar; Palmilha macia"
+  }
+]

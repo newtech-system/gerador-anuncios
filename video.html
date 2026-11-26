@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de vídeo · Gerador de anúncios</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#6b7280; --bd:#e3e6ea; --pri:#2563eb; --ok:#16a34a; --err:#dc2626; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--tx); }
+  header { padding:14px 24px; background:var(--card); border-bottom:1px solid var(--bd); display:flex; gap:16px; align-items:center; }
+  header h1 { font-size:18px; margin:0; }
+  .nav { display:flex; gap:4px; flex:1; margin-left:12px; }
+  .nav a { text-decoration:none; color:var(--mut); font-weight:600; font-size:14px; padding:6px 10px; border-radius:6px; }
+  .nav a.ativo { background:#eef2ff; color:var(--pri); }
+  #status { font-size:13px; color:var(--mut); }
+  main { display:grid; grid-template-columns:360px 1fr; gap:24px; padding:24px; max-width:1400px; margin:auto; }
+  @media (max-width:900px){ main { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:18px; }
+  label.t { display:block; font-weight:600; font-size:13px; margin:16px 0 6px; }
+  label.t small { font-weight:400; color:var(--mut); }
+  .drop { border:2px dashed var(--bd); border-radius:9px; padding:22px; text-align:center; color:var(--mut); cursor:pointer; }
+  .drop.on { border-color:var(--pri); background:#eff4ff; }
+  .pills { display:flex; flex-wrap:wrap; gap:6px; }
+  .pills label { border:1px solid var(--bd); border-radius:7px; padding:6px 10px; cursor:pointer; font-size:13px; font-weight:600; background:#fff; }
+  .pills label:has(input:checked) { border-color:var(--pri); background:#f3f7ff; color:var(--pri); }
+  .pills input { display:none; }
+  .pills small { display:block; font-weight:400; color:var(--mut); font-size:11px; }
+  input[type=number] { width:100%; padding:8px 10px; border:1px solid var(--bd); border-radius:7px; font:inherit; }
+  input[type=range] { width:100%; }
+  .linha { display:flex; gap:8px; align-items:center; }
+  .linha > * { flex:1; }
+  .chk { display:flex; gap:8px; align-items:center; margin-top:10px; font-size:14px; }
+  button { font:inherit; font-weight:600; border:0; border-radius:7px; padding:10px 14px; cursor:pointer; background:var(--pri); color:#fff; }
+  button.sec { background:#eef0f3; color:var(--tx); }
+  button.mini { padding:4px 8px; font-size:12px; flex:0 0 auto; }
+  button:disabled { opacity:.5; cursor:default; }
+  #exportar { width:100%; margin-top:20px; padding:12px; }
+  .hint { color:var(--mut); font-size:13px; }
+  .palco { display:flex; flex-direction:column; gap:16px; }
+  .quadro { background:#111; border-radius:10px; display:grid; place-items:center; min-height:320px; overflow:hidden; position:relative; }
+  .quadro video { max-width:100%; max-height:70vh; display:block; }
+  .moldura { position:absolute; border:2px solid #fff; box-shadow:0 0 0 9999px rgba(0,0,0,.45); pointer-events:none; }
+  .vazio { color:#9ca3af; padding:60px 20px; text-align:center; }
+  .info { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13px; color:var(--mut); }
+  .info b { color:var(--tx); }
+  .barra { height:10px; background:#e5e7eb; border-radius:99px; overflow:hidden; }
+  .barra div { height:100%; width:0; background:var(--pri); transition:width .3s; }
+  .resultado { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+  .resultado video { max-width:320px; max-height:360px; border-radius:8px; background:#111; }
+  .ok { color:var(--ok); font-weight:600; } .err { color:var(--err); font-weight:600; }
+  a.botao { display:inline-block; text-decoration:none; background:var(--ok); color:#fff; font-weight:600; border-radius:7px; padding:10px 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gerador de anúncios</h1>
+  <nav class="nav"><a href="./">Imagens</a><a href="video.html" class="ativo">Editor de vídeo</a></nav>
+  <div id="status">O vídeo é processado no seu computador; nada é enviado para a internet.</div>
+</header>
+<main>
+  <form class="card" id="form">
+    <div class="drop" id="drop">Arraste o vídeo aqui ou clique para escolher<br><small>MP4, MOV, WEBM…</small></div>
+    <input type="file" id="arquivo" accept="video/*" hidden>
+
+    <label class="t">Proporção</label>
+    <div class="pills" id="proporcoes">
+      <label><input type="radio" name="prop" value="orig" checked>Original</label>
+      <label><input type="radio" name="prop" value="1:1">1:1<small>quadrado</small></label>
+      <label><input type="radio" name="prop" value="9:16">9:16<small>Reels/Stories</small></label>
+      <label><input type="radio" name="prop" value="4:5">4:5<small>feed</small></label>
+      <label><input type="radio" name="prop" value="16:9">16:9<small>horizontal</small></label>
+    </div>
+
+    <div id="blocoEncaixe" hidden>
+      <label class="t">Como encaixar</label>
+      <div class="pills">
+        <label><input type="radio" name="encaixe" value="cortar" checked>Cortar<small>preenche tudo</small></label>
+        <label><input type="radio" name="encaixe" value="branco">Faixas brancas</label>
+        <label><input type="radio" name="encaixe" value="preto">Faixas pretas</label>
+        <label><input type="radio" name="encaixe" value="desfoque">Fundo desfocado<small>mais lento</small></label>
+      </div>
+      <div id="blocoPosicao">
+        <label class="t">Posição do corte <small>(arraste para escolher a parte que aparece)</small></label>
+        <input type="range" id="posicao" min="0" max="100" value="50">
+      </div>
+    </div>
+
+    <label class="t">Tamanho <small>(lado menor do vídeo)</small></label>
+    <div class="pills">
+      <label><input type="radio" name="tam" value="0">Original</label>
+      <label><input type="radio" name="tam" value="1080">1080</label>
+      <label><input type="radio" name="tam" value="720" checked>720</label>
+      <label><input type="radio" name="tam" value="480">480</label>
+      <label><input type="radio" name="tam" value="360">360</label>
+    </div>
+
+    <label class="t">Qualidade <small>(menor = arquivo mais leve)</small></label>
+    <div class="pills">
+      <label><input type="radio" name="qual" value="23">Alta</label>
+      <label><input type="radio" name="qual" value="28" checked>Média</label>
+      <label><input type="radio" name="qual" value="32">Baixa</label>
+      <label><input type="radio" name="qual" value="36">Mínima</label>
+    </div>
+
+    <label class="t">Trecho <small>(segundos)</small></label>
+    <div class="linha">
+      <input type="number" id="ini" min="0" step="0.1" value="0" title="Início">
+      <button class="sec mini" type="button" id="usarIni" title="Usar o ponto atual do vídeo como início">◀ atual</button>
+      <input type="number" id="fim" min="0" step="0.1" value="0" title="Fim">
+      <button class="sec mini" type="button" id="usarFim" title="Usar o ponto atual do vídeo como fim">atual ▶</button>
+    </div>
+    <div class="hint">Início e fim. Use os botões para pegar o ponto em que o vídeo está pausado.</div>
+
+    <label class="chk"><input type="checkbox" id="semAudio"> Remover o áudio</label>
+    <label class="chk"><input type="checkbox" id="fps30" checked> Limitar a 30 quadros por segundo <span class="hint">(arquivo menor)</span></label>
+
+    <button id="exportar" type="submit" disabled>Salvar vídeo</button>
+    <p class="hint" id="msg"></p>
+  </form>
+
+  <section class="palco">
+    <div class="quadro" id="quadro">
+      <div class="vazio" id="vazio">Escolha um vídeo para começar.</div>
+      <video id="video" controls playsinline hidden></video>
+      <div class="moldura" id="moldura" hidden></div>
+    </div>
+    <div class="info card" id="info" hidden></div>
+
+    <div class="card" id="progresso" hidden>
+      <b id="etapa">Preparando…</b>
+      <div class="barra" style="margin-top:10px"><div id="barra"></div></div>
+      <p class="hint" id="detalhe"></p>
+      <button class="sec" type="button" id="cancelar">Cancelar</button>
+    </div>
+
+    <div class="card" id="saida" hidden>
+      <div class="resultado">
+        <video id="videoSaida" controls playsinline></video>
+        <div>
+          <p class="ok">Vídeo pronto!</p>
+          <div class="info" id="infoSaida"></div>
+          <p><a class="botao" id="baixar" download>Baixar vídeo</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { FFmpeg } from './vendor/ffmpeg/index.js';
+import { fetchFile, toBlobURL } from './vendor/util/index.js';
+import { VERSAO_CORE } from './vendor/versao-core.js';
+
+const $ = s => document.querySelector(s);
+const f = $('#form').elements;
+const video = $('#video');
+let arquivo = null, ffmpeg = null, duracaoTrecho = 0, urlSaida = null;
+
+// ---------- escolher vídeo ----------
+const drop = $('#drop');
+drop.onclick = () => $('#arquivo').click();
+$('#arquivo').onchange = e => abrir(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); };
+drop.ondragleave = () => drop.classList.remove('on');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); abrir(e.dataTransfer.files[0]); };
+
+function abrir(arq) {
+  if (!arq) return;
+  if (!arq.type.startsWith('video/') && !/\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(arq.name)) return msg('Esse arquivo não parece ser um vídeo.');
+  arquivo = arq;
+  video.src = URL.createObjectURL(arq);
+  video.hidden = false; $('#vazio').hidden = true; $('#saida').hidden = true;
+  drop.innerHTML = `<b>${esc(arq.name)}</b><br><small>clique para trocar</small>`;
+  msg(arq.size > 400 * 1024 * 1024 ? 'Vídeo grande: o processamento no navegador pode ficar lento ou faltar memória.' : '');
+}
+video.onloadedmetadata = () => {
+  f.ini.value = 0; f.fim.value = video.duration.toFixed(1);
+  f.ini.max = f.fim.max = video.duration.toFixed(1);
+  $('#exportar').disabled = false;
+  atualizar();
+};
+video.onerror = () => msg('O navegador não conseguiu mostrar esse vídeo, mas ainda dá para tentar salvar.') || ($('#exportar').disabled = !arquivo);
+$('#usarIni').onclick = () => { f.ini.value = video.currentTime.toFixed(1); atualizar(); };
+$('#usarFim').onclick = () => { f.fim.value = video.currentTime.toFixed(1); atualizar(); };
+
+// ---------- cálculo do tamanho de saída ----------
+const par = n => Math.max(2, Math.round(n / 2) * 2);
+function plano() {
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+  const prop = f.prop.value;
+  const r = prop === 'orig' ? vw / vh : (([a, b]) => a / b)(prop.split(':').map(Number));
+  const menorOrig = Math.min(vw, vh);
+  const pedido = Number(f.tam.value) || menorOrig;
+  const lado = Math.min(pedido, menorOrig); // nunca aumenta além do original
+  const [W, H] = r >= 1 ? [par(lado * r), par(lado)] : [par(lado), par(lado / r)];
+  const ini = Math.max(0, Number(f.ini.value) || 0);
+  const fim = Math.min(video.duration || Infinity, Number(f.fim.value) || video.duration || 0);
+  return { vw, vh, r, W, H, ini, dur: Math.max(0.1, fim - ini), mudaProp: prop !== 'orig' && Math.abs(r - vw / vh) > 0.01 };
+}
+
+function atualizar() {
+  const p = plano();
+  $('#blocoEncaixe').hidden = !p.mudaProp;
+  $('#blocoPosicao').hidden = f.encaixe.value !== 'cortar';
+  // moldura sobre a prévia mostrando a área que fica
+  const m = $('#moldura');
+  if (p.mudaProp && f.encaixe.value === 'cortar' && video.videoWidth) {
+    const rv = video.getBoundingClientRect(), rq = $('#quadro').getBoundingClientRect();
+    const escala = Math.min(rv.width / p.vw, rv.height / p.vh);
+    const lw = p.vw * escala, lh = p.vh * escala, ox = rv.left - rq.left + (rv.width - lw) / 2, oy = rv.top - rq.top + (rv.height - lh) / 2;
+    let cw = lw, ch = lh;
+    if (p.r > p.vw / p.vh) ch = lw / p.r; else cw = lh * p.r;
+    const pos = f.posicao.value / 100;
+    Object.assign(m.style, { left: ox + (lw - cw) * pos + 'px', top: oy + (lh - ch) * pos + 'px', width: cw + 'px', height: ch + 'px' });
+    m.hidden = false;
+  } else m.hidden = true;
+  if (!arquivo) return;
+  $('#info').hidden = false;
+  $('#info').innerHTML = `<span>Original: <b>${p.vw}×${p.vh}</b> · ${tamanho(arquivo.size)} · ${fmtTempo(video.duration || 0)}</span>
+    <span>Vai sair: <b>${p.W}×${p.H}</b> · trecho de ${fmtTempo(p.dur)}</span>`;
+}
+$('#form').addEventListener('input', atualizar);
+window.addEventListener('resize', atualizar);
+video.addEventListener('loadeddata', atualizar);
+
+// ---------- ffmpeg.wasm ----------
+async function carregarFFmpeg() {
+  if (ffmpeg?.loaded) return ffmpeg;
+  ffmpeg = new FFmpeg();
+  ffmpeg.on('log', ({ message }) => {
+    const t = /time=(\d+):(\d+):(\d+\.\d+)/.exec(message);
+    if (t) progresso(((+t[1]) * 3600 + (+t[2]) * 60 + (+t[3])) / duracaoTrecho);
+  });
+  // servidor local entrega o núcleo em vendor/core; online, vem do CDN jsDelivr
+  const local = await fetch('vendor/core/ffmpeg-core.js', { method: 'HEAD' }).then(r => r.ok).catch(() => false);
+  const baseCore = local ? 'vendor/core' : `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${VERSAO_CORE}/dist/esm`;
+  etapa('Baixando o editor (uma vez só, ~32 MB)…');
+  const coreURL = await toBlobURL(`${baseCore}/ffmpeg-core.js`, 'text/javascript');
+  const wasmURL = await baixarComProgresso(`${baseCore}/ffmpeg-core.wasm`, 'application/wasm');
+  await ffmpeg.load({ coreURL, wasmURL });
+  return ffmpeg;
+}
+
+// O toBlobURL da biblioteca falha quando o CDN manda o arquivo comprimido (tamanho anunciado ≠ recebido).
+async function baixarComProgresso(url, tipo) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`não consegui baixar o editor (${r.status}).`);
+  const anunciado = Number(r.headers.get('Content-Length')) || 32e6;
+  const total = Math.max(anunciado, 32e6); // o .wasm tem ~32 MB descomprimido
+  const leitor = r.body.getReader(), partes = [];
+  let recebido = 0;
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    partes.push(value); recebido += value.length;
+    $('#barra').style.width = Math.min(99, recebido / total * 100).toFixed(0) + '%';
+    $('#detalhe').textContent = tamanho(recebido) + ' baixados';
+  }
+  return URL.createObjectURL(new Blob(partes, { type: tipo }));
+}
+
+function filtros(p) {
+  const { W, H } = p;
+  const fps = $('#fps30').checked ? ',fps=30' : '';
+  if (!p.mudaProp) return { vf: `scale=${W}:${H},setsar=1${fps}` };
+  const enc = f.encaixe.value;
+  if (enc === 'cortar') {
+    const pos = (f.posicao.value / 100).toFixed(3);
+    return { vf: `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}:(iw-${W})*${pos}:(ih-${H})*${pos},setsar=1${fps}` };
+  }
+  if (enc === 'branco' || enc === 'preto') {
+    const cor = enc === 'branco' ? 'white' : 'black';
+    return { vf: `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=${cor},setsar=1${fps}` };
+  }
+  // fundo desfocado: fundo reduzido, borrado e ampliado + vídeo inteiro por cima
+  const w4 = par(W / 4), h4 = par(H / 4);
+  return { complexo: `[0:v]split[a][b];[a]scale=${w4}:${h4}:force_original_aspect_ratio=increase,crop=${w4}:${h4},boxblur=8:2,scale=${W}:${H}[fundo];[b]scale=${W}:${H}:force_original_aspect_ratio=decrease[frente];[fundo][frente]overlay=(W-w)/2:(H-h)/2,setsar=1${fps}[v]` };
+}
+
+$('#form').onsubmit = async e => {
+  e.preventDefault();
+  if (!arquivo) return;
+  const p = plano();
+  duracaoTrecho = p.dur;
+  $('#exportar').disabled = true; $('#saida').hidden = true; $('#progresso').hidden = false; msg('');
+  const t0 = performance.now();
+  try {
+    const ff = await carregarFFmpeg();
+    etapa('Lendo o vídeo…'); progresso(0);
+    const ext = (arquivo.name.match(/\.\w+$/) || ['.mp4'])[0].toLowerCase();
+    await ff.writeFile('entrada' + ext, await fetchFile(arquivo));
+    etapa('Convertendo…');
+    const fl = filtros(p);
+    const args = ['-ss', String(p.ini), '-i', 'entrada' + ext, '-t', p.dur.toFixed(2)];
+    if (fl.vf) args.push('-vf', fl.vf, '-map', '0:v:0', '-map', '0:a:0?');
+    else args.push('-filter_complex', fl.complexo, '-map', '[v]', '-map', '0:a:0?');
+    args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', f.qual.value, '-pix_fmt', 'yuv420p');
+    if ($('#semAudio').checked) args.push('-an');
+    else args.push('-c:a', 'aac', '-b:a', Number(f.qual.value) >= 32 ? '96k' : '128k');
+    args.push('-movflags', '+faststart', 'saida.mp4');
+    const codigo = await ff.exec(args);
+    if (codigo !== 0) throw new Error('o ffmpeg não conseguiu converter este vídeo (código ' + codigo + ').');
+    const dados = await ff.readFile('saida.mp4');
+    await ff.deleteFile('entrada' + ext).catch(() => {});
+    await ff.deleteFile('saida.mp4').catch(() => {});
+    mostrarSaida(new Blob([dados.buffer], { type: 'video/mp4' }), p, (performance.now() - t0) / 1000);
+  } catch (err) {
+    if (!cancelado) msg('Não deu certo: ' + (err?.message || err));
+  } finally {
+    cancelado = false;
+    $('#progresso').hidden = true; $('#exportar').disabled = false;
+  }
+};
+
+let cancelado = false;
+$('#cancelar').onclick = () => {
+  cancelado = true;
+  ffmpeg?.terminate(); ffmpeg = null; // o próximo "Salvar" carrega de novo
+  msg('Cancelado.');
+};
+
+function mostrarSaida(blob, p, segundos) {
+  if (urlSaida) URL.revokeObjectURL(urlSaida);
+  urlSaida = URL.createObjectURL(blob);
+  $('#videoSaida').src = urlSaida;
+  const nome = arquivo.name.replace(/\.\w+$/, '') + `-${f.prop.value === 'orig' ? 'orig' : f.prop.value.replace(':', 'x')}-${p.H > p.W ? p.W : p.H}p.mp4`;
+  Object.assign($('#baixar'), { href: urlSaida, download: nome });
+  const reducao = 100 - blob.size / arquivo.size * 100;
+  $('#infoSaida').innerHTML = `<span><b>${p.W}×${p.H}</b></span><span>${tamanho(blob.size)} (antes ${tamanho(arquivo.size)}${reducao > 0 ? `, ${reducao.toFixed(0)}% menor` : ''})</span><span>feito em ${fmtTempo(segundos)}</span>`;
+  $('#saida').hidden = false;
+}
+
+// ---------- utilidades ----------
+function etapa(t) { $('#etapa').textContent = t; $('#detalhe').textContent = ''; $('#barra').style.width = '0'; }
+function progresso(fr) { const v = Math.max(0, Math.min(1, fr)); $('#barra').style.width = (v * 100).toFixed(0) + '%'; $('#detalhe').textContent = (v * 100).toFixed(0) + '%'; }
+function msg(t) { $('#msg').textContent = t; }
+function tamanho(b) { return b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : (b / 1e3).toFixed(0) + ' KB'; }
+function fmtTempo(s) { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)}min ${s % 60}s` : `${s}s`; }
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+</script>
+</body>
+</html>

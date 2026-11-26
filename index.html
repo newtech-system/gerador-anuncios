@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de anúncios</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#6b7280; --bd:#e3e6ea; --pri:#2563eb; --ok:#16a34a; --err:#dc2626; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--tx); }
+  header { padding:14px 24px; background:var(--card); border-bottom:1px solid var(--bd); display:flex; gap:16px; align-items:center; }
+  header h1 { font-size:18px; margin:0; }
+  .nav { display:flex; gap:4px; flex:1; margin-left:12px; }
+  .nav a { text-decoration:none; color:var(--mut); font-weight:600; font-size:14px; padding:6px 10px; border-radius:6px; }
+  .nav a.ativo { background:#eef2ff; color:var(--pri); }
+  #status { font-size:13px; color:var(--mut); max-width:55%; text-align:right; }
+  #status.ok::before { content:"● "; color:var(--ok); } #status.no::before { content:"● "; color:var(--err); }
+  main { display:grid; grid-template-columns:360px 1fr; gap:24px; padding:24px; max-width:1400px; margin:auto; }
+  @media (max-width:900px){ main { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:18px; }
+  label { display:block; font-weight:600; font-size:13px; margin:14px 0 6px; }
+  label small { font-weight:400; color:var(--mut); }
+  input[type=text], select, textarea { width:100%; padding:9px 10px; border:1px solid var(--bd); border-radius:7px; font:inherit; background:#fff; }
+  textarea { min-height:64px; resize:vertical; }
+  .drop { border:2px dashed var(--bd); border-radius:9px; padding:18px; text-align:center; color:var(--mut); cursor:pointer; }
+  .drop.on { border-color:var(--pri); background:#eff4ff; }
+  .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .thumbs img { width:64px; height:64px; object-fit:cover; border-radius:6px; border:1px solid var(--bd); }
+  button { font:inherit; font-weight:600; border:0; border-radius:7px; padding:10px 14px; cursor:pointer; background:var(--pri); color:#fff; }
+  button.sec { background:#eef0f3; color:var(--tx); }
+  button:disabled { opacity:.5; cursor:default; }
+  #gerar { width:100%; margin-top:18px; padding:12px; }
+  .hint { color:var(--mut); font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px; }
+  .slot { background:var(--card); border:1px solid var(--bd); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; }
+  .slot .img { aspect-ratio:1; background:#f0f2f5; display:grid; place-items:center; color:var(--mut); font-size:13px; text-align:center; padding:8px; }
+  .slot .img img { width:100%; height:100%; object-fit:contain; background:#fff; cursor:zoom-in; }
+  .slot .info { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  .slot b { font-size:14px; }
+  .slot .err { color:var(--err); font-size:12px; word-break:break-word; }
+  .slot .acts { display:flex; gap:6px; }
+  .slot .acts button { padding:7px 10px; font-size:13px; }
+  .spin { width:28px; height:28px; border:3px solid #d5dae1; border-top-color:var(--pri); border-radius:50%; animation:s 1s linear infinite; margin:auto auto 8px; }
+  @keyframes s { to { transform:rotate(360deg); } }
+  .topo { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+  .topo h2 { margin:0; font-size:16px; flex:1; }
+  #vazio { padding:60px 20px; text-align:center; color:var(--mut); }
+  #zoom { border:0; padding:0; background:transparent; max-width:92vw; max-height:92vh; }
+  #zoom img { max-width:92vw; max-height:92vh; display:block; }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  .linha { display:flex; gap:8px; } .linha select { flex:1; }
+  .links { align-items:baseline; gap:4px 12px; flex-wrap:wrap; } .links .esp { flex:1; } .links button { white-space:nowrap; }
+  button.link { background:none; color:var(--pri); padding:6px 0 0; font-weight:600; font-size:13px; }
+  .slot details { font-size:12px; color:var(--mut); }
+  .slot details pre { white-space:pre-wrap; font:12px/1.4 ui-monospace,Consolas,monospace; background:#f6f7f9; padding:8px; border-radius:6px; max-height:220px; overflow:auto; }
+  #editor { border:0; border-radius:12px; padding:0; width:min(760px,94vw); max-height:92vh; }
+  #editor form { padding:22px; }
+  #editor h3 { margin:0 0 4px; }
+  #editor details { margin-top:16px; border-top:1px solid var(--bd); padding-top:10px; }
+  #editor summary { cursor:pointer; font-weight:600; font-size:14px; }
+  #editor textarea.p { min-height:150px; font:12.5px/1.45 ui-monospace,Consolas,monospace; }
+  #editor .rodape { display:flex; gap:8px; margin-top:18px; }
+  #editor .rodape .esp { flex:1; }
+  button.perigo { background:#fdecec; color:var(--err); }
+  .modelos { display:flex; flex-direction:column; gap:8px; }
+  .opc { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--bd); border-radius:8px; padding:9px 11px; margin:0; font-weight:400; cursor:pointer; flex:1; }
+  .opc:has(input:checked) { border-color:var(--pri); background:#f3f7ff; }
+  .opc input { margin-top:3px; }
+  .opc small { color:var(--mut); }
+  .etqs { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px; }
+  .etq { font-size:11px; font-weight:600; border-radius:4px; padding:1px 6px; background:#eef0f3; color:#374151; }
+  .etq.pad { background:#dcfce7; color:#166534; } .etq.custo { background:#fff4d6; color:#8a5a00; }
+  .cred { font-size:12px; color:#8a5a00; }
+  [hidden] { display:none !important; }
+  .aviso { background:#fdecec; color:#7f1d1d; border-bottom:1px solid #f5c2c2; padding:12px 24px; font-weight:600; }
+  .aviso a { color:#7f1d1d; } #edMsg { color:var(--err); font-weight:600; }
+  #copiar .card { margin-bottom:14px; }
+  .passos ol { margin:8px 0 0; padding-left:20px; } .passos li { margin:3px 0; }
+  .bloco .topo { margin-bottom:8px; } .bloco h2 { font-size:15px; }
+  .bloco pre { white-space:pre-wrap; font:12.5px/1.5 ui-monospace,Consolas,monospace; background:#f6f7f9; padding:12px; border-radius:7px; max-height:260px; overflow:auto; margin:0; }
+  h2.sub { font-size:15px; margin:22px 0 10px; color:var(--mut); }
+  button.ok { background:var(--ok); }
+  .tag { font-size:11px; background:#fff4d6; color:#8a5a00; border-radius:4px; padding:1px 6px; margin-left:6px; font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gerador de anúncios</h1>
+  <nav class="nav"><a href="./" class="ativo">Imagens</a><a href="video.html">Editor de vídeo</a></nav>
+  <div id="status">verificando conexão…</div>
+</header>
+<div id="avisoArquivo" class="aviso" hidden>
+  Esta página foi aberta direto do arquivo, então nada funciona por aqui.
+  Abra o app pelo endereço <a href="http://localhost:3030">http://localhost:3030</a>.
+  Se não abrir, rode <code>npm start</code> na pasta do app.
+</div>
+<main>
+  <form class="card" id="form">
+    <label>Como gerar</label>
+    <div class="linha">
+      <label class="opc"><input type="radio" name="modo" value="copiar" checked> <span><b>Copiar e colar</b><div class="etqs"><span class="etq pad">Grátis · cota do plano</span></div><small>Monta os prompts; você gera no site do Genspark</small></span></label>
+      <label class="opc" id="opcAuto"><input type="radio" name="modo" value="auto"> <span><b>Automático</b><div class="etqs"><span class="etq custo">Gasta créditos</span></div><small>O app gera as 5 sozinho</small></span></label>
+    </div>
+
+    <label>Tipo de item</label>
+    <div class="linha">
+      <select name="tipo" id="tipo" required></select>
+      <button class="sec" type="button" id="editarTipo">Editar</button>
+    </div>
+    <div class="hint" id="tipoDesc"></div>
+    <div class="linha links">
+      <button class="link" type="button" id="novoTipo">+ Cadastrar novo tipo de item</button>
+      <span class="esp"></span>
+      <button class="link" type="button" id="exportar">Exportar tipos</button>
+      <button class="link" type="button" id="importar">Importar</button>
+      <input type="file" id="arqImport" accept="application/json,.json" hidden>
+    </div>
+    <div class="hint" id="avisoLocal" hidden>Na versão online, os tipos que você cadastrar ou editar ficam salvos só neste navegador. Para passar a outra pessoa, use Exportar e Importar.</div>
+
+    <div class="so-auto">
+    <label>Fotos do produto <small>(1 a 3, de preferência fundo limpo)</small></label>
+    <div class="drop" id="drop">Arraste as fotos aqui ou clique para escolher</div>
+    <input type="file" id="fotos" accept="image/png,image/jpeg,image/webp" multiple hidden>
+    <div class="thumbs" id="thumbs"></div>
+    </div>
+
+    <label>Nome do produto <small>(opcional)</small></label>
+    <input type="text" name="produto" placeholder="ex.: Tênis infantil luz LED velcro">
+
+    <label>Cor <small>(opcional)</small></label>
+    <input type="text" name="cor" placeholder="ex.: rosa com branco">
+
+    <label>Benefícios para a imagem 5 <small>(opcional, separe por ;)</small></label>
+    <input type="text" name="beneficios" placeholder="usa o padrão do tipo se vazio">
+
+    <label>Observações extras <small>(opcional)</small></label>
+    <textarea name="observacoes" placeholder="ex.: fundo em tons pastel"></textarea>
+
+    <div class="so-auto">
+    <label>Modelo de imagem</label>
+    <div id="modelos" class="modelos"></div>
+
+    <label>Qualidade</label>
+    <div class="linha">
+      <label class="opc"><input type="radio" name="qualidade" value="padrao"> <span><b>Padrão 1K</b><br><small>1024 px · ~30 créditos/imagem*</small></span></label>
+      <label class="opc"><input type="radio" name="qualidade" value="alta"> <span><b>Alta 2K</b><br><small>1536 px · ~42 créditos/imagem*</small></span></label>
+    </div>
+    <div class="hint">* custo medido no GPT Image 2.5. Pela integração, o Genspark cobra créditos; a cota grátis do plano vale só no site.</div>
+    </div>
+
+    <button id="gerar" type="submit">Gerar 5 imagens</button>
+    <p class="hint" id="msg"></p>
+  </form>
+
+  <section>
+    <div class="topo" id="topo" hidden>
+      <h2 id="titulo"></h2>
+      <button class="sec" id="zip">Baixar todas (.zip)</button>
+    </div>
+    <div id="vazio" class="card"></div>
+    <div class="grid" id="grid"></div>
+
+    <div id="copiar" hidden>
+      <div class="card passos">
+        <b>No site do Genspark</b>
+        <ol>
+          <li>Abra o <b>AI Image</b> (ou o agente de mídia) em <a href="https://www.genspark.ai" target="_blank" rel="noopener">genspark.ai</a>, no modo <b>Standard</b>.</li>
+          <li>Escolha o modelo <b>GPT Image 2</b>, que usa a cota grátis, e a proporção <b>1:1</b>.</li>
+          <li>Anexe de 1 a 3 fotos do produto.</li>
+          <li>Cole o <b>pedido único</b> para gerar as 5 de uma vez, ou cole um prompt por vez.</li>
+        </ol>
+      </div>
+      <div class="card bloco">
+        <div class="topo"><h2>Pedido único · as 5 imagens de uma vez</h2><button type="button" data-copiar="unico">Copiar</button></div>
+        <pre id="pUnico"></pre>
+      </div>
+      <h2 class="sub">Ou um prompt por imagem</h2>
+      <div id="pLista"></div>
+    </div>
+  </section>
+</main>
+<dialog id="zoom"><img alt=""></dialog>
+
+<dialog id="editor">
+  <form id="fTipo" method="dialog">
+    <h3 id="edTitulo">Novo tipo de item</h3>
+    <div class="hint">Preencha só o que é específico deste calçado. Posições, luz, enquadramento e as regras de fidelidade ao produto já vêm dos 5 prompts profissionais.</div>
+    <input type="hidden" name="id">
+
+    <label>Nome no seletor</label>
+    <input type="text" name="nome" placeholder="ex.: Bota infantil" required>
+
+    <label>O que é o calçado <small>(como descrever para a IA)</small></label>
+    <input type="text" name="tipo" placeholder="ex.: bota infantil de cano curto com zíper lateral">
+
+    <label>Detalhes para destacar no close-up <small>(imagem 3)</small></label>
+    <input type="text" name="destaques" placeholder="ex.: o zíper lateral, o forro de pelúcia e as costuras">
+
+    <label>Cena de uso <small>(imagem 4, sem rosto)</small></label>
+    <input type="text" name="cena_uso" placeholder="ex.: uma criança caminhando numa calçada com folhas secas de outono">
+
+    <label>Benefícios padrão <small>(imagem 5, separe por ; e use no máximo 4)</small></label>
+    <input type="text" name="beneficios_padrao" placeholder="ex.: Quentinha; Zíper fácil; Solado antiderrapante; Leve">
+
+    <label>Regra extra para todas as imagens <small>(opcional)</small></label>
+    <textarea name="extra" placeholder="ex.: o zíper deve aparecer sempre do lado de dentro do pé"></textarea>
+
+    <details id="avancado">
+      <summary>Personalizar os 5 prompts (avançado)</summary>
+      <p class="hint">Já vêm preenchidos com o prompt padrão, em inglês, porque o Genspark gera melhor assim. Os campos acima podem ficar em português. Só mude se este tipo precisar de algo diferente. Variáveis: {produto} {tipo} {cor} {destaques} {cena_uso} {beneficios}</p>
+      <div id="edPrompts"></div>
+    </details>
+
+    <div class="rodape">
+      <button class="perigo" type="button" id="edExcluir">Excluir tipo</button>
+      <span class="esp"></span>
+      <button class="sec" type="button" id="edCancelar">Cancelar</button>
+      <button type="submit">Salvar</button>
+    </div>
+    <p class="hint" id="edMsg"></p>
+  </form>
+</dialog>
+
+<script>
+  // Aberta direto do arquivo, o módulo abaixo nem carrega: avisa aqui.
+  if (location.protocol === 'file:') {
+    document.getElementById('avisoArquivo').hidden = false;
+    document.getElementById('status').textContent = 'app não conectado';
+  }
+</script>
+<script type="module">
+import { montarPrompts, normalizarTipo, slug } from './prompts.js';
+const $ = s => document.querySelector(s);
+let tipos = [], base = null, arquivos = [], jobId = null, timer = null;
+
+// ---------- dados: servidor local (api/...) ou versão online (arquivos + navegador) ----------
+let ONLINE = false; // true no GitHub Pages: sem servidor, só o modo copiar e colar
+let padrao = null;
+const LS = { get: k => JSON.parse(localStorage.getItem(k) || 'null'), set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
+const marcar = t => ({ ...t, personalizadas: (t.imagens || []).map(i => !!i?.prompt?.trim()) });
+async function jsonOuErro(r) {
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || 'Erro ao falar com o app.');
+  return j;
+}
+const POST = body => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const dados = {
+  async tipos() {
+    if (!ONLINE) return jsonOuErro(await fetch('api/tipos'));
+    if (!padrao) {
+      const [b, t] = await Promise.all(['dados/prompts-base.json', 'dados/tipos.json'].map(u => fetch(u).then(r => r.json())));
+      padrao = { base: b, tipos: t };
+    }
+    const locais = LS.get('tiposLocais') || {}, excluidos = LS.get('tiposExcluidos') || [];
+    const mapa = new Map(padrao.tipos.filter(t => !excluidos.includes(t.id)).map(t => [t.id, t]));
+    for (const [id, t] of Object.entries(locais)) mapa.set(id, { id, ...t });
+    return { base: padrao.base, tipos: [...mapa.values()].map(marcar).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) };
+  },
+  async prompts(fd) {
+    if (!ONLINE) return jsonOuErro(await fetch('api/prompts', POST(fd)));
+    const tipo = tipos.find(t => t.id === fd.tipo);
+    if (!tipo) throw new Error('Tipo de item inválido.');
+    const d = Object.fromEntries(['produto', 'cor', 'beneficios', 'observacoes'].map(k => [k, fd[k]?.trim()]));
+    return montarPrompts(tipo, base, d);
+  },
+  async salvarTipo(d) {
+    if (!ONLINE) return jsonOuErro(await fetch('api/tipos', POST(d)));
+    if (!d.nome?.trim()) throw new Error('Informe o nome do tipo.');
+    const id = d.id || slug(d.nome);
+    if (!d.id && tipos.some(t => t.id === id)) throw new Error('Já existe um tipo com esse nome.');
+    const locais = LS.get('tiposLocais') || {};
+    locais[id] = normalizarTipo(d, base);
+    LS.set('tiposLocais', locais);
+    return { id };
+  },
+  async excluirTipo(id) {
+    if (!ONLINE) return jsonOuErro(await fetch('api/tipos/' + encodeURIComponent(id), { method: 'DELETE' }));
+    const locais = LS.get('tiposLocais') || {};
+    delete locais[id]; LS.set('tiposLocais', locais);
+    if (padrao.tipos.some(t => t.id === id)) LS.set('tiposExcluidos', [...new Set([...(LS.get('tiposExcluidos') || []), id])]);
+  },
+};
+
+async function carregarTipos(selecionar) {
+  const r = await dados.tipos();
+  tipos = r.tipos; base = r.base;
+  const atual = selecionar || $('#tipo').value;
+  $('#tipo').innerHTML = tipos.map(x => `<option value="${x.id}">${esc(x.nome)}</option>`).join('');
+  if (tipos.some(x => x.id === atual)) $('#tipo').value = atual;
+  $('#tipo').onchange();
+}
+$('#tipo').onchange = () => {
+  const t = tipos.find(x => x.id === $('#tipo').value);
+  $('#tipoDesc').textContent = t ? (t.tipo || '') + (t.personalizadas?.some(Boolean) ? ' · prompts personalizados' : '') : '';
+};
+
+const MODELOS = [
+  { id: 'gpt-image-2.5', nome: 'GPT Image 2.5', etq: [['Padrão', 'pad'], ['Mais fiel ao produto'], ['Bom com textos'], ['~30–42 créditos', 'custo']],
+    desc: 'Mantém formato, cores e detalhes da foto. Recomendado para o dia a dia.' },
+  { id: 'gpt-image-2.6', nome: 'GPT Image 2.6', etq: [['Mais novo'], ['Layouts complexos'], ['Custo maior que o 2.5 (não medido)', 'custo']],
+    desc: 'Lançado em 04/11/2026. Pode valer para a imagem de benefícios.' },
+  { id: 'nano-banana-2.1', nome: 'Nano Banana 2.1 (Gemini)', etq: [['Rápido'], ['Até 14 referências'], ['Custo não medido', 'custo']],
+    desc: 'Boa alternativa para comparar fidelidade.' },
+  { id: 'fal-ai/bytedance/seedream/v5/pro', nome: 'Seedream 5 Pro', etq: [['Fotorrealista'], ['Bom em infográfico'], ['Custo não medido', 'custo']],
+    desc: 'Forte em realismo e em textos dentro da imagem.' },
+  { id: 'nano-banana-2-flash-lite', nome: 'Nano Banana Flash Lite', etq: [['Muito rápido'], ['Rascunho'], ['Custo não medido', 'custo']],
+    desc: 'Para testar ideias rapidamente; menos detalhe.' },
+];
+$('#modelos').innerHTML = MODELOS.map(m => `
+  <label class="opc"><input type="radio" name="modelo" value="${m.id}">
+    <span><b>${m.nome}</b>
+      <div class="etqs">${m.etq.map(([t, c]) => `<span class="etq ${c || ''}">${t}</span>`).join('')}</div>
+      <small>${m.desc}</small></span></label>`).join('');
+
+async function iniciar() {
+  const c = await fetch('api/config').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!c) return iniciarOnline();
+  await carregarTipos();
+  const fm = $('#form').elements;
+  fm.modelo.value = c.modelo; if (!fm.modelo.value) fm.modelo.value = 'gpt-image-2.5';
+  fm.qualidade.value = c.qualidade || 'padrao';
+  const s = await fetch('api/status').then(r => r.json());
+  $('#status').className = s.ok ? 'ok' : 'no';
+  $('#status').textContent = s.ok ? resumoConta(s.info) : 'Genspark não conectado: rode "npm run login" na pasta do app';
+}
+
+async function iniciarOnline() {
+  ONLINE = true;
+  $('#form').elements.modo.value = 'copiar';
+  $('#opcAuto').hidden = true;
+  $('#avisoLocal').hidden = false;
+  $('#status').className = 'ok';
+  $('#status').textContent = 'Versão online · copiar e colar (grátis)';
+  aplicarModo();
+  await carregarTipos();
+}
+
+function resumoConta(info) {
+  try {
+    const j = JSON.parse(info); const d = j.data || j;
+    const saldo = d.credits ?? d.credit_balance ?? d.balance;
+    const partes = [d.email, d.plan_display || d.plan, saldo != null ? `${Number(saldo).toLocaleString('pt-BR')} créditos` : null].filter(Boolean);
+    return 'Conectado ao Genspark' + (partes.length ? ' · ' + partes.join(' · ') : '');
+  } catch { return info.slice(0, 120); }
+}
+
+// fotos
+const drop = $('#drop');
+drop.onclick = () => $('#fotos').click();
+$('#fotos').onchange = e => addFotos(e.target.files);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); };
+drop.ondragleave = () => drop.classList.remove('on');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); addFotos(e.dataTransfer.files); };
+function addFotos(lista) {
+  arquivos = [...arquivos, ...[...lista].filter(f => f.type.startsWith('image/'))].slice(0, 3);
+  $('#thumbs').innerHTML = '';
+  arquivos.forEach((f, i) => {
+    const img = new Image(); img.src = URL.createObjectURL(f); img.title = 'clique para remover';
+    img.onclick = () => { arquivos.splice(i, 1); addFotos([]); };
+    $('#thumbs').append(img);
+  });
+}
+
+// gerar
+// ---------- modo ----------
+const VAZIO = { copiar: 'Escolha o tipo e clique em <b>Montar os 5 prompts</b>.', auto: 'Escolha o tipo, envie as fotos e clique em <b>Gerar 5 imagens</b>.' };
+function aplicarModo() {
+  const modo = $('#form').elements.modo.value;
+  localStorage.modo = modo;
+  document.querySelectorAll('.so-auto').forEach(el => el.hidden = modo !== 'auto');
+  $('#gerar').textContent = modo === 'auto' ? 'Gerar 5 imagens' : 'Montar os 5 prompts';
+  const temAuto = !!jobId, temCopia = $('#pUnico').textContent !== '';
+  $('#copiar').hidden = modo !== 'copiar' || !temCopia;
+  $('#grid').hidden = $('#topo').hidden = modo !== 'auto' || !temAuto;
+  $('#vazio').hidden = modo === 'auto' ? temAuto : temCopia;
+  $('#vazio').innerHTML = VAZIO[modo];
+}
+document.querySelectorAll('[name=modo]').forEach(r => r.onchange = aplicarModo);
+if (localStorage.modo) $('#form').elements.modo.value = localStorage.modo;
+aplicarModo();
+
+let ultimosPrompts = null;
+async function montarCopia() {
+  const fd = Object.fromEntries(new FormData($('#form')));
+  let j;
+  try { j = await dados.prompts(fd); } catch (e) { return msg(e.message); }
+  ultimosPrompts = j; msg('');
+  $('#pUnico').textContent = j.unico;
+  $('#pLista').innerHTML = j.individuais.map((p, i) => `
+    <div class="card bloco">
+      <div class="topo"><h2>${i + 1}. ${esc(p.titulo)}</h2><button type="button" data-copiar="${i}">Copiar</button></div>
+      <pre>${esc(p.prompt)}</pre>
+    </div>`).join('');
+  aplicarModo();
+}
+$('#copiar').onclick = async e => {
+  const b = e.target.closest('[data-copiar]');
+  if (!b || !ultimosPrompts) return;
+  const k = b.dataset.copiar;
+  const texto = k === 'unico' ? ultimosPrompts.unico : ultimosPrompts.individuais[k].prompt;
+  try { await navigator.clipboard.writeText(texto); }
+  catch { // navegador sem permissão de área de transferência: copia pelo jeito antigo
+    const ta = Object.assign(document.createElement('textarea'), { value: texto });
+    ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  const t = b.textContent; b.textContent = 'Copiado ✓'; b.classList.add('ok');
+  setTimeout(() => { b.textContent = t; b.classList.remove('ok'); }, 1800);
+};
+
+$('#form').onsubmit = async e => {
+  e.preventDefault();
+  if ($('#form').elements.modo.value === 'copiar') return montarCopia();
+  if (!arquivos.length) return msg('Envie pelo menos uma foto do produto.');
+  const fd = new FormData($('#form'));
+  arquivos.forEach(f => fd.append('fotos', f));
+  $('#gerar').disabled = true; msg('Enviando…');
+  try {
+    const r = await fetch('api/gerar', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.erro);
+    msg(''); jobId = j.id; render(j); acompanhar();
+  } catch (err) { msg(err.message); }
+  $('#gerar').disabled = false;
+};
+function msg(t) { $('#msg').textContent = t; }
+
+function acompanhar() {
+  clearInterval(timer);
+  timer = setInterval(async () => {
+    const j = await fetch('api/job/' + jobId).then(r => r.json());
+    if (j.erro) { clearInterval(timer); return msg(j.erro); }
+    render(j);
+    if (j.slots.every(s => s.status === 'pronta' || s.status === 'erro')) clearInterval(timer);
+  }, 2500);
+}
+
+function render(j) {
+  aplicarModo();
+  const prontas = j.slots.filter(s => s.status === 'pronta').length;
+  $('#titulo').textContent = `${j.produto} · ${prontas}/${j.slots.length} prontas` + (j.creditos ? ` · ${j.creditos} créditos gastos` : '');
+  $('#zip').disabled = !prontas;
+  $('#grid').innerHTML = j.slots.map(s => `
+    <div class="slot">
+      <div class="img">${
+        s.status === 'gerando' || s.status === 'na fila'
+          ? `<div><div class="spin"></div>${s.status === 'gerando' ? 'Gerando… (pode levar 1–2 min)' : 'Na fila'}</div>`
+          : s.url ? `<img src="${s.url}" alt="${s.titulo}" data-zoom>` : 'Sem imagem'}</div>
+      <div class="info">
+        <b>${s.indice + 1}. ${s.titulo}</b>${s.creditos ? `<span class="cred">${s.creditos} créditos</span>` : ''}
+        ${s.status === 'erro' ? `<div class="err">${esc(s.erro)}</div>` : ''}
+        <details><summary>Ver prompt enviado</summary><pre>${esc(s.prompt)}</pre></details>
+        <div class="acts">
+          ${s.url ? `<a href="${s.url}" download="${s.indice + 1}.png"><button class="sec" type="button">Baixar</button></a>` : ''}
+          <button class="sec" type="button" data-regerar="${s.indice}" ${s.status === 'gerando' || s.status === 'na fila' ? 'disabled' : ''}>Gerar de novo</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function esc(t) { return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+$('#grid').onclick = async e => {
+  const z = e.target.closest('[data-zoom]');
+  if (z) { $('#zoom img').src = z.src; return $('#zoom').showModal(); }
+  const b = e.target.closest('[data-regerar]');
+  if (!b) return;
+  const ajuste = prompt('Quer pedir algum ajuste nesta imagem? (deixe vazio para só gerar de novo)') ;
+  if (ajuste === null) return;
+  const j = await fetch(`api/job/${jobId}/regerar/${b.dataset.regerar}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ajuste }),
+  }).then(r => r.json());
+  render(j); acompanhar();
+};
+$('#zoom').onclick = () => $('#zoom').close();
+
+// ---------- cadastro / edição de tipo ----------
+const fT = $('#fTipo');
+function abrirEditor(tipo) {
+  if (!base) return alert('O app não carregou os tipos. Recarregue a página.');
+  fT.reset(); $('#edMsg').textContent = '';
+  $('#edTitulo').textContent = tipo ? `Editar: ${tipo.nome}` : 'Novo tipo de item';
+  $('#edExcluir').hidden = !tipo;
+  for (const c of ['id', 'nome', 'tipo', 'destaques', 'cena_uso', 'beneficios_padrao', 'extra'])
+    fT.elements[c].value = tipo?.[c] || '';
+  $('#edPrompts').innerHTML = base.imagens.map((img, i) => {
+    const prop = tipo?.imagens?.[i]?.prompt;
+    return `<label>${i + 1}. ${esc(img.titulo)}${prop ? '<span class="tag">personalizado</span>' : ''}</label>
+      <textarea class="p" data-i="${i}">${esc(prop || img.prompt)}</textarea>
+      ${prop ? `<button class="link" type="button" data-padrao="${i}">Voltar ao prompt padrão</button>` : ''}`;
+  }).join('');
+  $('#avancado').open = !!tipo?.personalizadas?.some(Boolean);
+  $('#editor').showModal();
+}
+$('#novoTipo').onclick = () => abrirEditor(null);
+$('#editarTipo').onclick = () => abrirEditor(tipos.find(x => x.id === $('#tipo').value));
+$('#edCancelar').onclick = () => $('#editor').close();
+$('#edPrompts').onclick = e => {
+  const b = e.target.closest('[data-padrao]');
+  if (!b) return;
+  $(`#edPrompts textarea[data-i="${b.dataset.padrao}"]`).value = base.imagens[b.dataset.padrao].prompt;
+  b.previousElementSibling.previousElementSibling.querySelector('.tag')?.remove(); b.remove();
+};
+fT.onsubmit = async e => {
+  e.preventDefault();
+  const form = Object.fromEntries(new FormData(fT));
+  form.imagens = [...$('#edPrompts').querySelectorAll('textarea')].map(t => t.value);
+  $('#edMsg').textContent = 'Salvando…';
+  let j;
+  try { j = await dados.salvarTipo(form); }
+  catch (err) {
+    return ($('#edMsg').textContent = err instanceof TypeError
+      ? 'Não consegui falar com o app. Ele está aberto em http://localhost:3030 e rodando (npm start)?'
+      : err.message);
+  }
+  $('#editor').close();
+  await carregarTipos(j.id);
+};
+$('#edExcluir').onclick = async () => {
+  const id = fT.elements.id.value;
+  if (!confirm(`Excluir o tipo "${fT.elements.nome.value}"?`)) return;
+  try { await dados.excluirTipo(id); } catch (err) { return ($('#edMsg').textContent = err.message); }
+  $('#editor').close();
+  await carregarTipos();
+};
+$('#zip').onclick = () => { location.href = `api/job/${jobId}/zip`; };
+
+// ---------- exportar / importar tipos ----------
+$('#exportar').onclick = () => {
+  const limpos = tipos.map(({ personalizadas, ...t }) => t);
+  const blob = new Blob([JSON.stringify({ versao: 1, tipos: limpos }, null, 2)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'tipos-de-item.json' });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#importar').onclick = () => $('#arqImport').click();
+$('#arqImport').onchange = async e => {
+  const arq = e.target.files[0]; e.target.value = '';
+  if (!arq) return;
+  try {
+    const lista = JSON.parse(await arq.text()).tipos;
+    if (!Array.isArray(lista)) throw new Error('o arquivo não é uma exportação de tipos.');
+    for (const t of lista) {
+      const existe = tipos.some(x => x.id === t.id);
+      await dados.salvarTipo({ ...t, id: existe ? t.id : undefined, imagens: base.imagens.map((b, i) => t.imagens?.[i]?.prompt || b.prompt) });
+      await carregarTipos();
+    }
+    msg(lista.length + ' tipo(s) importado(s).');
+  } catch (err) { msg('Não consegui importar: ' + err.message); }
+};
+
+iniciar().catch(err => msg('Não consegui carregar o app: ' + err.message));
+</script>
+</body>
+</html>
