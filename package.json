@@ -1,0 +1,27 @@
+{
+  "name": "gerador-anuncios",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "teste": "node --env-file-if-exists=.env server.js --mock",
+    "login": "gsk login",
+    "conta": "gsk me",
+    "site": "node scripts/build-site.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "publicar": "node scripts/publicar.mjs"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@genspark/cli": "^1.16.3",
+    "archiver": "^8.0.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "@ffmpeg/util": "^0.12.2"
+  }
+}

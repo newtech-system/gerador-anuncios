@@ -1,0 +1,25 @@
+{
+  "instrucao_geral": "PRODUCT FIDELITY (top priority): the reference photos show the real product being sold. Reproduce it exactly: same model, shape and proportions, same colors and shades, same materials and textures, same stitching, straps, velcro, elastic, buckles, laces, prints, appliqués, logos and outsole pattern, in the same quantity and in the same position. Do not invent, remove or \"improve\" any detail. Do not change colors. Do not add brands, tags or text that are not on the product. Whenever the pair is shown, it must be one left shoe and one right shoe, correctly mirrored. Realistic children's size for: {tipo}.\n\nPROFESSIONAL STANDARD: high-end footwear e-commerce advertising photography with a professional studio finish. Full-frame camera, 100mm macro lens, f/8, the whole product in sharp focus. Lighting: large softbox at 45° camera-left, white bounce card camera-right and a subtle rim light from behind to separate the product from the background. No blown highlights, no harsh shadows, true-to-life colors with neutral white balance, high sharpness, visible material texture. Brand-new flawless product: no dust, lint, creases or visible glue. No watermark, no borders, no frames.",
+  "imagens": [
+    {
+      "titulo": "Principal (capa)",
+      "prompt": "MAIN LISTING IMAGE. The pair of {produto} ({tipo}), color: {cor}, on a pure, even white background (#FFFFFF) all the way to the edges.\nPOSITIONING: right shoe in the foreground in outer side profile, toe pointing left; left shoe right behind it, shifted to the right and slightly higher, in a three-quarter front view, overlapping about 20% of the first shoe.\nCAMERA: at shoe height, tilted 5° down, no perspective distortion.\nCOMPOSITION: the pair centered, filling about 85% of the frame width, equal margins on both sides. Only a soft, short contact shadow under the soles. No other objects, text, icons or graphic elements."
+    },
+    {
+      "titulo": "Vistas do produto",
+      "prompt": "2x2 grid composition on a pure white background (#FFFFFF), even spacing, no divider lines, the shoe at the same scale in all four cells. A single shoe of {produto} ({tipo}), color: {cor}, in four views:\n1) top left: outer side profile, toe pointing left;\n2) top right: front view of the toe, camera at shoe height;\n3) bottom left: rear view showing the heel;\n4) bottom right: top-down view showing the opening and the inside.\nEach view centered in its cell with a soft contact shadow. No text."
+    },
+    {
+      "titulo": "Detalhes e solado",
+      "prompt": "Composition split into two equal vertical halves on a very light gray background (#F4F4F4).\nLEFT HALF: macro close-up of {produto} highlighting {destaques}. Crisp focus on the detail, shallow depth of field, material texture clearly visible.\nRIGHT HALF: the outsole seen from below, whole, straight and centered, clearly showing the tread pattern and anti-slip texture exactly as in the reference.\nSame lighting on both halves. No text."
+    },
+    {
+      "titulo": "Em uso (lifestyle)",
+      "prompt": "Realistic lifestyle photo: {cena_uso}, wearing {produto}, color: {cor}.\nFRAMING: the child's legs and feet, from the knees down. Do not show the face.\nThe footwear is the hero: fully in focus, in the lower third of the frame, filling about 35% of the image, looking identical to the reference.\nSoft natural window light, blurred background (bokeh) in light, harmonious tones, cozy and premium feel. Correct anatomy: exactly two feet, each wearing the correct shoe of the pair."
+    },
+    {
+      "titulo": "Benefícios",
+      "prompt": "Advertising infographic on a clean light background: white with a subtle gradient to light gray.\nPRODUCT: {produto}, color: {cor}, large, on the right side, filling about 55% of the image, in a three-quarter view with a soft shadow.\nTEXT: on the left, a column of benefits aligned vertically, each with a simple line icon inside a circle and a short label in Brazilian Portuguese, modern bold sans-serif font. Write the labels EXACTLY as follows, letter by letter, keeping the Portuguese accents, with no spelling mistakes: {beneficios}.\nClean hierarchy, generous white space, premium brand look. No other text besides these labels."
+    }
+  ]
+}
